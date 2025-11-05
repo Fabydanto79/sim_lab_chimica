@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulatore Titolazione Acido-Base</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧪 Simulatore Laboratorio Virtuale</h1>
+            <p>Titolazione Acido-Base Interattiva con Grafico pH in Tempo Reale</p>
+        </header>
+
+        <!-- Setup Section -->
+        <div class="setup-section">
+            <h2>⚙️ Configurazione Esperimento</h2>
+
+            <div class="setup-grid">
+                <div class="setup-card">
+                    <h3>Soluzione da Titolare (nel becher)</h3>
+                    <div class="input-group">
+                        <label>Tipo Acido/Base:</label>
+                        <select id="titolandoTipo">
+                            <option value="HCl">HCl - Acido cloridrico (forte)</option>
+                            <option value="H2SO4">H₂SO₄ - Acido solforico (forte)</option>
+                            <option value="CH3COOH">CH₃COOH - Acido acetico (debole)</option>
+                            <option value="NaOH">NaOH - Idrossido di sodio (base forte)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Concentrazione (M):</label>
+                        <input type="number" id="concentrazioneTitolando" value="0.1" step="0.01" min="0.01" max="1">
+                    </div>
+                    <div class="input-group">
+                        <label>Volume (mL):</label>
+                        <input type="number" id="volumeTitolando" value="25" step="5" min="10" max="100">
+                    </div>
+                </div>
+
+                <div class="setup-card">
+                    <h3>Titolante (nella buretta)</h3>
+                    <div class="input-group">
+                        <label>Tipo Acido/Base:</label>
+                        <select id="titolanteTipo">
+                            <option value="NaOH">NaOH - Idrossido di sodio (base forte)</option>
+                            <option value="KOH">KOH - Idrossido di potassio (base forte)</option>
+                            <option value="HCl">HCl - Acido cloridrico (forte)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Concentrazione (M):</label>
+                        <input type="number" id="concentrazioneTitolante" value="0.1" step="0.01" min="0.01" max="1">
+                    </div>
+                </div>
+
+                <div class="setup-card">
+                    <h3>Indicatore</h3>
+                    <div class="input-group">
+                        <label>Tipo Indicatore:</label>
+                        <select id="indicatoreTipo">
+                            <option value="fenolftaleina">Fenolftaleina (pH 8.2-10)</option>
+                            <option value="metilarancio">Metilarancio (pH 3.1-4.4)</option>
+                            <option value="blu-bromotimolo">Blu di bromotimolo (pH 6.0-7.6)</option>
+                        </select>
+                    </div>
+                    <div class="indicator-info" id="indicatorInfo">
+                        <strong>Viraggio:</strong> Incolore → Rosa (pH 8.2-10)
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-buttons">
+                <button class="btn-primary" onclick="avviaEsperimento()">🔬 Avvia Esperimento</button>
+                <button class="btn-secondary" onclick="caricaEsempio()">📋 Carica Esempio Classico</button>
+            </div>
+        </div>
+
+        <!-- Lab Section -->
+        <div class="lab-section" id="labSection" style="display: none;">
+            <div class="lab-layout">
+                <!-- Left: Lab Equipment -->
+                <div class="equipment-area">
+                    <h3>Strumentazione</h3>
+
+                    <!-- Buretta -->
+                    <div class="buretta-container">
+                        <div class="buretta">
+                            <div class="buretta-scale">
+                                <div class="scale-mark" style="top: 0%">0</div>
+                                <div class="scale-mark" style="top: 20%">10</div>
+                                <div class="scale-mark" style="top: 40%">20</div>
+                                <div class="scale-mark" style="top: 60%">30</div>
+                                <div class="scale-mark" style="top: 80%">40</div>
+                                <div class="scale-mark" style="top: 100%">50</div>
+                            </div>
+                            <div class="buretta-liquid" id="burettaLiquid"></div>
+                            <div class="buretta-valve" id="valve"></div>
+                        </div>
+                        <div class="buretta-reading">
+                            <strong>Volume erogato:</strong>
+                            <span id="volumeErogato">0.00</span> mL
+                        </div>
+                    </div>
+
+                    <!-- Becher -->
+                    <div class="becher-container">
+                        <div class="becher">
+                            <div class="becher-liquid" id="becherLiquid"></div>
+                            <div class="becher-label">Becher 250 mL</div>
+                        </div>
+                    </div>
+
+                    <!-- pH Metro -->
+                    <div class="ph-meter">
+                        <div class="ph-meter-display">
+                            <div class="ph-label">pH</div>
+                            <div class="ph-value" id="phValue">--</div>
+                        </div>
+                        <div class="ph-probe"></div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls">
+                        <button class="control-btn" onmousedown="startAddingDrop()" onmouseup="stopAddingDrop()" ontouchstart="startAddingDrop()" ontouchend="stopAddingDrop()">
+                            💧 Aggiungi Goccia
+                        </button>
+                        <button class="control-btn" onclick="addVolume(1)">+ 1 mL</button>
+                        <button class="control-btn" onclick="addVolume(5)">+ 5 mL</button>
+                        <button class="btn-reset" onclick="resetEsperimento()">🔄 Reset</button>
+                    </div>
+                </div>
+
+                <!-- Right: Graph and Data -->
+                <div class="data-area">
+                    <h3>Curva di Titolazione</h3>
+                    <canvas id="titolazione-chart"></canvas>
+
+                    <div class="experiment-data">
+                        <h4>📊 Dati Esperimento</h4>
+                        <div class="data-grid">
+                            <div class="data-item">
+                                <span class="data-label">pH Iniziale:</span>
+                                <span class="data-value" id="phIniziale">--</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">pH Corrente:</span>
+                                <span class="data-value" id="phCorrente">--</span>
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">Volume Aggiunto:</span>
+                                <span class="data-value" id="volAggiunto">0</span> mL
+                            </div>
+                            <div class="data-item">
+                                <span class="data-label">Punto Equivalenza:</span>
+                                <span class="data-value" id="puntoEquiv">--</span>
+                            </div>
+                        </div>
+
+                        <div class="equivalence-alert" id="equivalenceAlert" style="display: none;">
+                            <strong>⚠️ PUNTO DI EQUIVALENZA RAGGIUNTO!</strong>
+                            <p id="equivalenceMessage"></p>
+                        </div>
+                    </div>
+
+                    <div class="theory-box">
+                        <h4>💡 Spiegazione</h4>
+                        <p id="theoryText">Aggiungi titolante per vedere come cambia il pH. Il punto di equivalenza è quando tutti gli ioni H⁺ (o OH⁻) sono stati neutralizzati.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <h2>📈 Risultati Finali</h2>
+            <div class="results-card">
+                <div class="result-item-large">
+                    <span class="result-icon">🎯</span>
+                    <div>
+                        <div class="result-title">Concentrazione Calcolata</div>
+                        <div class="result-value-large" id="concentrazioneCalcolata">--</div>
+                    </div>
+                </div>
+
+                <div class="results-grid">
+                    <div class="result-box">
+                        <strong>Volume al Punto Equivalenza:</strong>
+                        <span id="volEquivalenza">--</span> mL
+                    </div>
+                    <div class="result-box">
+                        <strong>pH al Punto Equivalenza:</strong>
+                        <span id="phEquivalenza">--</span>
+                    </div>
+                    <div class="result-box">
+                        <strong>Errore Percentuale:</strong>
+                        <span id="errorePercent">--</span>
+                    </div>
+                    <div class="result-box">
+                        <strong>Valutazione:</strong>
+                        <span id="valutazione">--</span>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="nuovoEsperimento()">🆕 Nuovo Esperimento</button>
+            </div>
+        </div>
+
+        <!-- Tutorial Section -->
+        <div class="tutorial-section">
+            <h2>📚 Come Funziona</h2>
+            <div class="tutorial-steps">
+                <div class="tutorial-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <strong>Configura</strong>
+                        <p>Scegli acido/base da titolare, titolante, concentrazioni e indicatore</p>
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <strong>Titola</strong>
+                        <p>Aggiungi titolante goccia a goccia dalla buretta e osserva il pH</p>
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <strong>Identifica</strong>
+                        <p>Nota il cambio di colore dell'indicatore al punto di equivalenza</p>
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <strong>Calcola</strong>
+                        <p>Il simulatore calcola automaticamente la concentrazione incognita</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Simulatore di Laboratorio Virtuale | Basato su calcoli reali di equilibri acido-base | ChemTools Suite</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
